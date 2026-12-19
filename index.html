@@ -1,0 +1,94 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Буб и Искра • Лунный перевал</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#110f29;color:#fff0cd;font:bold 1rem monospace;user-select:none}canvas{width:100%;height:100dvh;display:block;image-rendering:pixelated;touch-action:none}header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px}header{top:4%}footer{bottom:5%}button{background:#211c44;color:inherit;padding:12px 16px;border:2px solid #9885bf;font:inherit;box-shadow:0 4px #090820;touch-action:none;cursor:pointer}button:hover,button:active{border-color:#ffcf77;background:#493365}#bag,#go{color:#ffcf77}section{position:absolute;top:15%;width:100%;text-align:center;pointer-events:none;text-shadow:0 3px #20173f}h1{font-size:clamp(22px,3vw,46px);margin:0 0 10px}#hint{font-weight:400}dialog{background:#211c44;color:inherit;border:3px solid #ffcf77;width:min(460px,92vw);padding:24px;box-shadow:8px 8px #100c24}dialog::backdrop{background:#0b082688}p{font:1.08rem/1.55 system-ui}dialog button{margin:4px}small{font-size:.9rem;color:#c5bada}#track{width:32%;background:#52446f;height:4px;position:relative}i{position:absolute;top:-7px;color:#9585b9}b{position:absolute;top:9px;color:#ff9870}#moves{display:flex;gap:8px}#moves button{min-width:52px;font-size:1.2rem}#sign{position:absolute;bottom:40%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffcf77;color:#241733;border-color:#fff1ce}
+@media(max-width:700px){button{padding:10px;font-size:.88rem}small{display:none}#track{width:30%}#hint{font-size:.88rem}section{top:17%}#sign{bottom:43%}}@media(max-height:500px){section{top:19%}h1{font-size:20px;margin:0}footer{bottom:3%}button{padding:7px}}
+</style>
+<canvas aria-label="Буб и Искра на горной тропе"></canvas>
+<header><button id=bag>★ 0/5 · Рюкзак</button><div id=track></div><button id=sound>♫ Звук выкл</button></header>
+<section><h1 id=place></h1><span id=hint>Найди пять звёзд и узнай историю Буба</span></section>
+<button hidden id=sign></button>
+<footer><div id=moves><button id=left aria-label="Влево">◀</button><button id=right aria-label="Вправо">▶</button></div><small>A / D · ходить　 Пробел · прыгать　 E · читать</small><button id=jump>Прыжок</button></footer>
+<dialog><div id=content></div><button id=go>Продолжить</button></dialog>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),d=document.querySelector('dialog')
+let w,h,m,x,y,u,seed,ac,timer,n=0
+function random(){return (seed=seed*16807%2147483647)/2147483647}
+function rect(a,b,l,k,color){g.fillStyle=color;g.fillRect(Math.round(a),Math.round(b),Math.ceil(l),Math.ceil(k))}
+function disk(a,b,r,color){for(let i=-r;i<=r;i++){let z=Math.round(Math.sqrt(r*r-i*i));rect(a-z,b+i,z*2+1,1,color)}}
+function sprite(rows,X,Y){rows.forEach((s,j)=>[...s].forEach((v,i)=>{if(v!='.')rect(X+i*u,Y+j*u,u,u,({k:'#100e27',b:'#312651',p:'#655182',l:'#a783ae',o:'#ffa54e',r:'#df4945',w:'#fff4bb',f:'#ffcc75'})[v])}))}
+function note(f){if(!ac)return;let o=ac.createOscillator(),v=ac.createGain();o.type='triangle';o.frequency.value=f;v.gain.value=.08;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.65);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.7)}
+sound.onclick=()=>{if(ac){clearInterval(timer);ac.close();ac=null;sound.textContent='♫ Звук выкл'}else{ac=new AudioContext();note(440);timer=setInterval(()=>note([220,330,440,494,659,494,330,294][n++%8]),550);sound.textContent='♫ Звук вкл'}}
+const stories=[
+[175,'Лунный перевал','Чистая визитка','У ворот меня попросили написать на карточке должность. Я нарисовал два следа, свои и кошачьи. Хотелось, чтобы при знакомстве меня спросили: «А куда вы идёте?»'],
+[460,'Шепчущий лес','Кубик с вопросами','На каждой грани этого кубика один вопрос: «А что, если…» Бросаю его, когда хочется сюрприза. Однажды выпало: «А что, если стать героем игры?»'],
+[750,'Озеро отражений','Красный шарф','В отражении я увидел, что мой шарф шевелится против ветра. За бахрому цеплялась крошечная Искра. С тех пор мы ходим вместе. Даже когда она уверена, что нам в другую сторону.'],
+[1040,'Звёздная мельница','Оживший рисунок','Сначала я просто стоял на картинке. Вечер был красивый, но мне ужасно хотелось узнать, что за краем экрана. Тогда у меня появились ноги, а у картинки — продолжение.'],
+[1340,'Дом у маяка','Ключ от дома','Над дверью я оставил место для новой таблички. Завтра здесь может быть обсерватория, мастерская или дом для заблудившихся кошек. Люблю, когда у истории есть ещё один ход.']]
+let pos=62,cat=35,face=1,keys={},lift=0,v=0,t=0,last=0,near=-1,found=new Set(),cam=0
+try{found=new Set(JSON.parse(localStorage.bubStars||'[]'))}catch{}
+function save(){try{localStorage.bubStars=JSON.stringify([...found])}catch{}}
+function resize(){h=c.height=220;w=c.width=Math.max(100,Math.round(220*c.clientWidth/c.clientHeight));u=1;y=167}
+resize();window.onresize=resize
+function sky(){
+seed=75
+let bg=g.createLinearGradient(0,0,0,y);['#100f30','#29245e','#67418b','#df7192','#ffb276'].forEach((v,i)=>bg.addColorStop(i/4,v));rect(0,0,w,h,bg)
+for(let i=0;i<w*.8;i++){let a=random()*w,b=random()*y;rect(a,b,1,1,'#ffe9cc99');if(i%15==0){rect(a-1,b,3,1,'#ffe9cc');rect(a,b-2,1,5,'#ffe9cc')}}
+let r=Math.round(Math.min(w*.075,h*.115)),a=Math.round(w*.82),b=Math.round(h*(.36));for(let i=3;i>0;i--)disk(a,b,r+i*4,'#ffd3ac10');disk(a,b,r,'#ffe9b0')
+for(let i=0;i<34;i++){let A=random()*w,B=y*(.45+random()*.46);for(let j=0;j<6;j++)rect(A+random()*30,B+random()*6,random()*36,2,'#ffb4ad44')}
+for(let j=0;j<4;j++){let col=['#805088','#503674','#30265a','#1a193c'][j];for(let i=0;i<w;i++){let z=y*(.79+j*.09)-Math.abs(Math.sin((i+cam*.23)*.029+j*2))*h*.14-Math.sin((i+cam*.23)*.081+j)*8-random()*2;rect(i,z,1,h,col);if(j>=2&&random()<.17){let H=6+random()*20;for(let k=0;k<H;k++)rect(i-Math.floor(k/6),z-H+k,1+2*Math.floor(k/6),2,col)}}}
+}
+function hero(moving){
+g.save();g.translate(Math.round(pos-cam),167-Math.round(lift)-(moving?Math.round(Math.abs(Math.sin(t*13))*2):0));g.scale(face,1);let x=0,y=0
+sprite([
+'........kkkkkkkk','......kkllllllllkk','.....klpppppppppplk','....klppbbbbbbbbpplk','...klppbbbbbbbbbbppk','...kppbbkkkkkkkkbbpk','..klpbkkkkkkkkkkkkpk','..kppbkkkkkkkkkkkkbk','..kpbkkkwwkkkkwwkkbk','..kpbkkkwwkkkkwwkkbk','..kpbkkkffkkkkffkkbk','..kppbkkkkkkkkkkkkpk','...kppbkkkkkkkkkbpk','....krrrrrrrrrrrrk','...kroooooooooooork','..krrrroooooorrrrk','..krrkpbbbbbbppbkk','..krkppbbbbbbbpbbk','..kkppbbboobbbppbk','.kkppbbbbffbbbbppkk','.kppbbbbbbbbbbbbppk','kppbbbbbbbbbbbbbbppk','kkkbbbbbbbbbbbbbbkkk','...kkkkkkkkkkkkkk','....kbbbk..kbbbk','....kkkkk..kkkkk'],x-10*u,y-26*u)
+sprite(['..............rrrrrr','rrr........rroooooor','ooorrr..rrrooorrrr','rrooooooooorrr','..rrrrrrrr'],x-24*u,y-13*u+Math.round(Math.sin(t*7)))
+g.restore();g.save();g.translate(Math.round(cat-cam),167-Math.round(Math.abs(Math.sin(t*10))*(moving?3:1)+lift*.45));g.scale(face,1)
+sprite(['.k......k','.kk....kk','.kkkkkkkk','kbfkkkfkpk','kkwkkkwkkk','.kkkkkkkk...kk','..koooook..kp','..kbbbbkk..k','..kbbbbkkkk','..kkkkkkk'],-5,-10)
+g.restore()}
+const gold='#ffcf70',ink='#171333'
+function world(){
+sky();g.save();g.translate(-Math.round(cam),0)
+for(let i=-500;i<2000;i+=27){if(i<cam-45||i>cam+w+40)continue
+let H=24+Math.round(39*(1+Math.sin(i*3))/2)
+if(Math.cos(i)>.1){rect(i-2,y-H,5,H,ink);for(let j=0;j<4;j++)for(let k=0;k<12;k++)rect(i-k-2*j,y-H-6+j*H*.19+k*1.6,2*k+4*j+1,2,j%2?'#211941':'#261e4b')}
+}
+rect(595,149,300,18,'#ae739d');for(let i=0;i<60;i++)rect(595+random()*290,150+random()*16,8,1,'#ffb784')
+for(let i=600;i<890;i+=26)rect(i,159,3,9,ink)
+rect(600,160,287,2,ink)
+for(let a of [258,1100,1390]){
+let H=a===1390?78:39;rect(a-15,y-H,30,H,'#382649');for(let i=0;i<22;i++)rect(a-i,y-H-18+i,2*i+1,2,i<17?'#9d455c':ink)
+rect(a-5,y-H+7,10,12,gold);rect(a-1,y-H+7,2,12,ink);rect(a-5,y-H+12,10,2,ink);rect(a-4,y-13,9,13,ink)
+if(a===1100){g.save();g.translate(a,123);g.rotate(t*.45);for(let i=0;i<4;i++){rect(0,0,35,2,ink);rect(12,-5,23,5,'#dc9277');g.rotate(Math.PI/2)}g.restore()}
+}
+rect(cam-2,y,w+4,55,'#110f29');seed=44
+for(let i=-500;i<2000;i++){let R=random(),B=random();if(i<cam-2||i>cam+w+2)continue
+rect(i,y,1,3+R*6,'#653454');rect(i,y-R*3,1,3,'#ec866d');if(B<.18)rect(i,y+R*20,3,2,'#38234c');if(B>.93){rect(i,y-6,1,6,ink);rect(i-1,y-7,3,2,gold)}}
+for(let i=0;i<65;i++)rect(cam+(i*91+t*4)%w,95+(i*37)%70+Math.sin(t+i)*4,1,1,gold)
+stories.forEach(([a],i)=>{let b=126+Math.round(Math.sin(t*3+i)*3);rect(a-7,159,15,8,ink);rect(a-5,156,11,3,'#85608b');disk(a,b,13,'#ffcc6c22');disk(a,b,9,'#ffcc6c33');for(let j=-7;j<=7;j++){let r=Math.floor(7/(1+Math.abs(j)));rect(a-r,b+j,2*r+1,1,found.has(i)?'#b4a1db':'#fff3a1')}})
+g.restore()}
+function show(title,body){keys={};content.innerHTML='<strong>✦ БУБ И ИСКРА</strong><h2>'+title+'</h2><p>'+body+'</p>';if(!d.open)d.showModal()}
+function read(i){if(i<0)return;let fresh=!found.has(i);found.add(i);save();note(660);show(stories[i][2],stories[i][3]);if(fresh&&found.size===5)content.innerHTML+='<hr><h2>Пять звёзд из пяти!</h2><p>Искра сложила звёзды в созвездие Лапы. Теперь здесь наша подпись. Спасибо, что прошли этот путь вместе с нами!</p>'}
+sign.onclick=()=>read(near);go.onclick=()=>d.close()
+bag.onclick=()=>{show('Рюкзак · '+found.size+'/5','Искра бережёт наши истории. Подойди к звезде и нажми на название находки.');stories.forEach((s,i)=>{let a=document.createElement('button');a.textContent=found.has(i)?'★ '+s[2]:'☆ '+s[1];a.onclick=()=>{if(found.has(i))read(i);else{d.close();hint.textContent=s[1]+(pos<s[0]?' — иди вправо':' — иди влево')}};content.append(a)});if(found.size===5){let a=document.createElement('button');a.textContent='Начать заново';a.onclick=()=>{found.clear();save();pos=62;cat=35;d.close()};content.append(a)}}
+function leap(){if(!lift&&!v){v=178;note(440)}}
+for(let el of [left,right,jump]){el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(el===jump)leap();else keys[el.id]=true};el.onlostpointercapture=()=>keys[el.id]=false}
+window.onblur=()=>keys={}
+window.onkeydown=e=>{if(d.open)return;let k=e.code;if(['Space','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();keys[k]=true;if(e.repeat)return;if(['Space','KeyW','ArrowUp'].includes(k))leap();if(k==='KeyE')read(near);if(k==='KeyB')bag.click()}
+window.onkeyup=e=>keys[e.code]=false
+c.onpointerdown=e=>{let a=e.clientX*w/c.clientWidth+cam;if(Math.abs(a-cat)<10&&e.clientY*220/c.clientHeight>140){hint.textContent='Искра мурлычет ♥';note(880)}else if(near>=0&&Math.abs(a-stories[near][0])<15)read(near);else keys.target=Math.max(20,Math.min(1420,a))}
+function frame(now){
+let dt=Math.min(.04,(now-last)/1000);last=now;requestAnimationFrame(frame);if(d.open)return;t+=dt
+let dir=Number(!!(keys.right||keys.ArrowRight||keys.KeyD))-Number(!!(keys.left||keys.ArrowLeft||keys.KeyA))
+if(dir)delete keys.target;else if(keys.target!=null&&Math.abs(keys.target-pos)>2)dir=Math.sign(keys.target-pos)
+if(dir)face=dir;pos=Math.max(20,Math.min(1420,pos+dt*dir*69));cat+=(pos-face*21-cat)*dt*6;lift=Math.max(0,lift+v*dt);v=lift?v-dt*410:0
+cam=pos-w*.44;world();hero(dir)
+let zone=stories.findIndex(s=>pos<s[0]+145);place.textContent=stories[zone][1]
+near=stories.findIndex(s=>Math.abs(pos-s[0])<26);sign.hidden=near<0;if(near>=0)sign.textContent='✦ '+stories[near][2]+' · E'
+bag.textContent='★ '+found.size+'/5 · Рюкзак'
+if(found.size===5)hint.textContent='Все истории собраны ♥'
+else if(near>=0)hint.textContent=found.has(near)?'История уже в рюкзаке':'Искра нашла новую историю!'
+else if(hint.textContent.includes('истори')||hint.textContent.includes('Все')||hint.textContent.includes('рюкзаке'))hint.textContent='Найди пять звёзд и узнай историю Буба'
+track.innerHTML=stories.map(([a],i)=>'<i style="left:'+a/14.2+'%;color:'+(found.has(i)?gold:'#9885bf')+'">★</i>').join('')+'<b style="left:'+pos/14.2+'%">▲</b>'
+}
+requestAnimationFrame(frame)
+</script></html>
