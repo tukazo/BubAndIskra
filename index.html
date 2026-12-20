@@ -16,12 +16,21 @@ footer small{text-align:center;line-height:1.6}
 #resetCache{color:#ffaaa2;border-color:#db827f}
 @media(max-width:700px){#menuButton span{display:none}#menuButton{min-width:40px}}
 @media(max-width:480px){#sound span{display:none}header{gap:5px}#track{flex:1;margin-right:10px}}
+#shopLink{color:#ffcf77}
+.shop h3{margin:14px 0 6px;color:#ffcf77}
+#dialogTitle + p{font-size:.94rem;margin:8px 0}
+.shop button{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0;padding:8px;text-align:left;gap:6px;box-shadow:none}
+.shop button:disabled{background:#302e40;border-color:#565463;color:#bbb9c6;cursor:default}
+.shop button.equipped{color:#a1ecc8;border-color:#75c79e;background:#203641}
+.shop span{font:13px system-ui;text-align:right}
+.shop em{display:block;font:12px system-ui;margin-top:3px}
+#candyButton{font-size:.85rem}
 </style>
 <canvas aria-label="Буб и Искра на горной тропе"></canvas>
 <header><button id=bag>★ 0/5 · Рюкзак</button><div id=track></div><button id=sound>♫ <span>Звук </span>выкл</button><button id=menuButton aria-label="Меню" aria-haspopup="dialog">☰<span>Меню</span></button></header><div id="hearts"><span id=health aria-label="Жизни">♥♥♥</span> <span id=coins aria-label="Монеты">🪙 0,0</span></div>
 <section><h1 id=place></h1><span id=hint>Найди пять звёзд и узнай историю Буба</span></section>
 <button hidden id=sign></button>
-<footer><div id=moves><button id=left aria-label="Влево">◀</button><button id=right aria-label="Вправо">▶</button></div><small>A / D · ходить　 Пробел · прыгать　 E · читать　 F · бросок</small><button id="candyButton" aria-label="Бросить ириску">🍬 <span id="cooldownLabel">Ириска</span></button><button id=jump>Прыжок</button></footer>
+<footer><div id=moves><button id=left aria-label="Влево">◀</button><button id=right aria-label="Вправо">▶</button></div><small>A / D · ходить　 Пробел · прыгать　 E · читать　 F · атака　 M · магазин</small><button id="candyButton" aria-label="Атака"><span id="weaponIcon">🍬</span> <span id="cooldownLabel">Ириска</span></button><button id=jump>Прыжок</button></footer>
 <dialog aria-labelledby="dialogTitle"><div id=content></div><button id=go>Продолжить</button></dialog>
 <script>
 const c=document.querySelector('canvas'),g=c.getContext('2d'),d=document.querySelector('dialog')
@@ -39,16 +48,32 @@ const stories=[
 [1040,'Звёздная мельница','Оживший рисунок','Сначала я просто стоял на картинке. Вечер был красивый, но мне ужасно хотелось узнать, что за краем экрана. Тогда у меня появились ноги, а у картинки — продолжение.'],
 [1340,'Дом у маяка','Ключ от дома','Над дверью я оставил место для новой таблички. Завтра здесь может быть обсерватория, мастерская или дом для заблудившихся кошек. Люблю, когда у истории есть ещё один ход.']]
 let pos=62,cat=35,face=1,keys={},lift=0,v=0,t=0,last=0,near=-1,found=new Set(),cam=0
-let coinTenths=0
+// Цены указаны в десятых долях монеты.
+const weapons=[
+  {name:'Ириска',icon:'🍬',range:96,delay:1.5},
+  {name:'Ветка',icon:'🌿',price:5,range:32,delay:.65,melee:true,color:'#ad754d'},
+  {name:'Дубина',icon:'🪵',price:15,range:43,delay:.5,melee:true,color:'#db9a53'},
+  {name:'Меч',icon:'⚔️',price:30,range:55,delay:.35,melee:true,color:'#b7eaff'},
+  {name:'Камень',icon:'🪨',price:5,range:125,delay:1.1,color:'#aaa6bc'},
+  {name:'Кремень',icon:'🔥',price:15,range:165,delay:.85,color:'#ff874b'},
+  {name:'Кристалл',icon:'💎',price:30,range:210,delay:.6,color:'#70edff'}
+]
+const previous=id=>id===1||id===4?0:id-1
+let owned=new Set([0]),equipped=0,coinTenths=0
 try{
   const data=JSON.parse(localStorage.bubStars||'[]')
   found=new Set(Array.isArray(data)?data:data.stars)
+  for(let id=1;id<weapons.length;id++){
+    if(data.owned?.includes(id)&&owned.has(previous(id)))owned.add(id)
+  }
+  if(owned.has(data.equipped))equipped=data.equipped
   if(Number.isSafeInteger(data.coinTenths)&&data.coinTenths>=0)coinTenths=data.coinTenths
 }catch{}
-function save(){try{localStorage.bubStars=JSON.stringify({stars:[...found],coinTenths})}catch{}}
-function coinTotal(){return (coinTenths/10).toFixed(1).replace('.',',')}
+function save(){try{localStorage.bubStars=JSON.stringify({stars:[...found],coinTenths,owned:[...owned],equipped})}catch{}}
+function coinTotal(amount=coinTenths){return (amount/10).toFixed(1).replace('.',',')}
 function clearProgress(){
   found.clear()
+  owned=new Set([0]);equipped=0
   coinTenths=0
   hint.textContent='Найди пять звёзд и узнай историю Буба'
 }
@@ -95,9 +120,54 @@ function show(title,body){keys={};go.textContent='Продолжить';content.
 function read(i){if(i<0)return;let fresh=!found.has(i);found.add(i);save();note(660);show(stories[i][2],stories[i][3]);if(fresh&&found.size===5)content.innerHTML+='<hr><h2>Пять звёзд из пяти!</h2><p>Искра сложила звёзды в созвездие Лапы. Теперь здесь наша подпись. Спасибо, что прошли этот путь вместе с нами!</p>'}
 sign.onclick=()=>read(near);go.onclick=()=>d.close()
 bag.onclick=()=>{show('Рюкзак · '+found.size+'/5','Искра бережёт наши истории. Подойди к звезде и нажми на название находки.');stories.forEach((s,i)=>{let a=document.createElement('button');a.textContent=found.has(i)?'★ '+s[2]:'☆ '+s[1];a.onclick=()=>{if(found.has(i))read(i);else{d.close();hint.textContent=s[1]+(pos<s[0]?' — иди вправо':' — иди влево')}};content.append(a)});if(found.size===5){let a=document.createElement('button');a.textContent='Начать заново';a.onclick=()=>{clearProgress();save();resetRun();d.close()};content.append(a)}}
-function menuAction(label,action){
+function chooseWeapon(id){
+  const item=weapons[id]
+  if(!owned.has(id)){
+    if(!owned.has(previous(id))||coinTenths<item.price)return
+    coinTenths-=item.price
+    owned.add(id)
+  }
+  equipped=id
+  save()
+  openShop()
+}
+function openShop(){
+  show('Магазин · 🪙 '+coinTotal(),'Серые предметы пока недоступны. Покупай оружие по порядку в каждой категории. Купленное оружие сразу окажется в руках. После смерти оружие пропадёт.')
+  const list=document.createElement('div')
+  list.className='shop'
+  content.append(list)
+  weapons.forEach((item,id)=>{
+    if(id===1||id===4){
+      const heading=document.createElement('h3')
+      heading.textContent=id===1?'Ближний бой':'Дальний бой'
+      list.append(heading)
+    }
+    const button=document.createElement('button')
+    let status='Взять'
+    if(id===equipped){
+      status='✓ В руках'
+      button.className='equipped'
+      button.disabled=true
+    }else if(!owned.has(id)){
+      const price='🪙 '+coinTotal(item.price)
+      if(!owned.has(previous(id))){
+        status=price+' · Сначала «'+weapons[previous(id)].name+'»'
+        button.disabled=true
+      }else if(coinTenths<item.price){
+        status=price+' · Не хватает '+coinTotal(item.price-coinTenths)
+        button.disabled=true
+      }else status='Купить за '+price
+    }
+    button.innerHTML='<div>'+item.icon+' '+item.name+'<em>Дальность '+item.range+' · откат '+String(item.delay).replace('.',',')+' с</em></div><span>'+status+'</span>'
+    button.onclick=()=>chooseWeapon(id)
+    list.append(button)
+  })
+  go.focus({preventScroll:true})
+  d.scrollTop=0
+}
+function menuAction(label,action,id='resetCache'){
   const button=document.createElement('button')
-  button.id='resetCache'
+  button.id=id
   button.textContent=label
   button.onclick=action
   content.append(button)
@@ -105,8 +175,9 @@ function menuAction(label,action){
 }
 document.getElementById('menuButton').onclick=()=>{
   show('Меню','Собрано звёзд: '+found.size+' из 5.')
+  menuAction('Магазин · 🪙 '+coinTotal(),openShop,'shopLink')
   menuAction('Сбросить кеш',()=>{
-    show('Сбросить кеш игры?','Все собранные монеты, звёзды и истории будут удалены на этом устройстве. Игра начнётся заново.')
+    show('Сбросить кеш игры?','Все собранные монеты, оружие, звёзды и истории будут удалены на этом устройстве. Игра начнётся заново.')
     go.textContent='Отмена'
     menuAction('Да, сбросить',()=>{
       try{localStorage.removeItem('bubStars')}
@@ -125,7 +196,8 @@ document.getElementById('menuButton').onclick=()=>{
 const health=document.getElementById('health'),coins=document.getElementById('coins')
 const candyButton=document.getElementById('candyButton')
 const cooldownLabel=document.getElementById('cooldownLabel')
-const reloadTime=1.5
+const weaponIcon=document.getElementById('weaponIcon')
+let reloadTime=1.5
 const spawnDelay=()=>3+Math.random()*3
 let mice=[], candy=null, lives=3, shield=0, reload=0, spawnIn=spawnDelay(), hits=0
 
@@ -135,14 +207,16 @@ function resetRun(){
   go.textContent='Продолжить'
 }
 d.addEventListener('close',()=>{if(!lives)resetRun()})
-function throwCandy(){
+function attack(){
   if(!lives||d.open||reload>0||candy)return
-  candy={x:pos,alt:10+lift,dir:face,distance:0,back:false,range:Math.min(96,w*.39)}
+  const weapon=weapons[equipped]
+  candy={x:pos,alt:10+lift,dir:face,distance:0,back:false,weapon,range:weapon===weapons[0]?Math.min(96,w*.39):weapon.range}
+  reloadTime=weapon.delay
   reload=reloadTime
   note(740)
 }
-candyButton.onpointerdown=e=>{e.preventDefault();throwCandy()}
-candyButton.onclick=e=>{if(!e.detail)throwCandy()}
+candyButton.onpointerdown=e=>{e.preventDefault();attack()}
+candyButton.onclick=e=>{if(!e.detail)attack()}
 function updateFight(dt){
   shield=Math.max(0,shield-dt)
   reload=Math.max(0,reload-dt)
@@ -156,10 +230,16 @@ function updateFight(dt){
   }
   if(candy){
     const a=candy, step=220*dt
-    if(!a.back){
+    if(a.weapon.melee){
+      a.x=pos;a.alt=10+lift;a.distance+=dt
+      if(a.distance>=.18)candy=null
+    }else if(!a.back){
       a.x+=a.dir*step; a.distance+=step
       a.alt=Math.max(7,a.alt-100*dt)
-      if(a.distance>=a.range)a.back=true
+      if(a.distance>=a.range){
+        if(a.weapon===weapons[0])a.back=true
+        else candy=null
+      }
     }else{
       const dx=pos-a.x,dy=10+lift-a.alt
       const factor=Math.min(1,step/(Math.hypot(dx,dy)||1))
@@ -167,7 +247,9 @@ function updateFight(dt){
       if(factor===1)candy=null
     }
     mice=mice.filter(mouse=>{
-      if(Math.abs(mouse.x-a.x)>11||a.alt>15)return true
+      const ahead=(mouse.x-a.x)*a.dir
+      if(a.alt>15)return true
+      if(a.weapon.melee ? ahead < -5 || ahead > a.range : Math.abs(ahead)>11)return true
       hits++
       coinTenths+=Math.floor(Math.random()*11)
       save()
@@ -178,7 +260,7 @@ function updateFight(dt){
   if(!shield&&lift<11&&mice.some(mouse=>Math.abs(mouse.x-pos)<13)){
     lives--;shield=1.7;note(110)
     if(!lives){
-      show('Силы закончились','Побеждено мышек: '+hits+'. Собрано монет: '+coinTotal()+'. В новой игре монеты, звёзды и истории придётся собрать заново.')
+      show('Силы закончились','Побеждено мышек: '+hits+'. Остаток монет: '+coinTotal()+'. Монеты, оружие, звёзды и истории сброшены.')
       clearProgress()
       save()
       go.textContent='Играть снова'
@@ -186,7 +268,8 @@ function updateFight(dt){
   }
   coins.textContent='🪙 '+coinTotal()
   health.textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)
-  cooldownLabel.textContent=reload?reload.toFixed(1)+' с':candy?'Назад':'Ириска'
+  weaponIcon.textContent=weapons[equipped].icon
+  cooldownLabel.textContent=reload?reload.toFixed(1)+' с':candy?.back?'Назад':weapons[equipped].name
   candyButton.style.setProperty('--ready',100*(1-reload/reloadTime)+'%')
 }
 function drawFight(){
@@ -204,6 +287,22 @@ function drawFight(){
   }
   if(candy){
     g.save();g.translate(Math.round(candy.x-cam),Math.round(y-candy.alt))
+    const a=candy
+    if(a.weapon.melee){
+      g.scale(a.dir,1)
+      g.rotate(-.8+6*a.distance)
+      rect(3,-2,a.range-3,4,ink)
+      rect(4,-1,a.range-5,2,a.weapon.color)
+      rect(9,-4,2,8,gold)
+      g.restore()
+      return
+    }
+    if(a.weapon!==weapons[0]){
+      g.rotate(t*10)
+      disk(0,0,6,ink);disk(0,0,5,a.weapon.color);rect(-3,-3,3,2,'#fff')
+      g.restore()
+      return
+    }
     g.rotate(t*13);disk(0,0,9,'#ffdd7733')
     for(let i=0;i<4;i++){
       rect(4+i,-i,1,2*i+1,'#ffed97');rect(-4-i,-i,1,2*i+1,'#ffed97')
@@ -216,7 +315,7 @@ function drawFight(){
 function leap(){if(!lift&&!v){v=178;note(440)}}
 for(let el of [left,right,jump]){el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(el===jump)leap();else keys[el.id]=true};el.onlostpointercapture=()=>keys[el.id]=false}
 window.onblur=()=>keys={}
-window.onkeydown=e=>{if(d.open)return;let k=e.code;if(['Space','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();keys[k]=true;if(e.repeat)return;if(['Space','KeyW','ArrowUp'].includes(k))leap();if(k==='KeyF')throwCandy();if(k==='KeyE')read(near);if(k==='KeyB')bag.click()}
+window.onkeydown=e=>{if(d.open)return;let k=e.code;if(['Space','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();keys[k]=true;if(e.repeat)return;if(['Space','KeyW','ArrowUp'].includes(k))leap();if(k==='KeyF')attack();if(k==='KeyE')read(near);if(k==='KeyB')bag.click();if(k==='KeyM')openShop()}
 window.onkeyup=e=>keys[e.code]=false
 c.onpointerdown=e=>{let a=e.clientX*w/c.clientWidth+cam;if(Math.abs(a-cat)<10&&e.clientY*220/c.clientHeight>140){hint.textContent='Искра мурлычет ♥';note(880)}else if(near>=0&&Math.abs(a-stories[near][0])<15)read(near);else keys.target=Math.max(20,Math.min(1420,a))}
 function frame(now){
