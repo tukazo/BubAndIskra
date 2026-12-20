@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Буб и Искра • Лунный перевал</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#110f29;color:#fff0cd;font:bold 1rem monospace;user-select:none}canvas{width:100%;height:100dvh;display:block;image-rendering:pixelated;touch-action:none}header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px}header{top:4%}footer{bottom:5%}button{background:#211c44;color:inherit;padding:12px 16px;border:2px solid #9885bf;font:inherit;box-shadow:0 4px #090820;touch-action:none;cursor:pointer}button:hover,button:active{border-color:#ffcf77;background:#493365}#bag,#go{color:#ffcf77}section{position:absolute;top:15%;width:100%;text-align:center;pointer-events:none;text-shadow:0 3px #20173f}h1{font-size:clamp(22px,3vw,46px);margin:0 0 10px}#hint{font-weight:400}dialog{background:#211c44;color:inherit;border:3px solid #ffcf77;width:min(460px,92vw);padding:24px;box-shadow:8px 8px #100c24}dialog::backdrop{background:#0b082688}p{font:1.08rem/1.55 system-ui}dialog button{margin:4px}small{font-size:.9rem;color:#c5bada}#track{width:32%;background:#52446f;height:4px;position:relative}i{position:absolute;top:-7px;color:#9585b9}b{position:absolute;top:9px;color:#ff9870}#moves{display:flex;gap:8px}#moves button{min-width:52px;font-size:1.2rem}#sign{position:absolute;bottom:40%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffcf77;color:#241733;border-color:#fff1ce}
+*{box-sizing:border-box}body{margin:0;background:#110f29;color:#fff0cd;font:bold 1rem monospace;}canvas{width:100%;height:100dvh;display:block;image-rendering:pixelated;touch-action:none}header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px}header{top:4%}footer{bottom:5%}button{background:#211c44;color:inherit;padding:12px 16px;border:2px solid #9885bf;font:inherit;box-shadow:0 4px #090820;touch-action:none;cursor:pointer}button:hover,button:active{border-color:#ffcf77;background:#493365}#bag,#go{color:#ffcf77}section{position:absolute;top:15%;width:100%;text-align:center;pointer-events:none;text-shadow:0 3px #20173f}h1{font-size:clamp(22px,3vw,46px);margin:0 0 10px}#hint{font-weight:400}dialog{background:#211c44;color:inherit;border:3px solid #ffcf77;width:min(460px,92vw);padding:24px;box-shadow:8px 8px #100c24}dialog::backdrop{background:#0b082688}p{font:1.08rem/1.55 system-ui}dialog button{margin:4px}small{font-size:.9rem;color:#c5bada}#track{width:32%;background:#52446f;height:4px;position:relative}i{position:absolute;top:-7px;color:#9585b9}b{position:absolute;top:9px;color:#ff9870}#moves{display:flex;gap:8px}#moves button{min-width:52px;font-size:1.2rem}#sign{position:absolute;bottom:40%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffcf77;color:#241733;border-color:#fff1ce}
 @media(max-width:700px){button{padding:10px;font-size:.88rem}small{display:none}#track{width:30%}#hint{font-size:.88rem}section{top:17%}#sign{bottom:43%}}@media(max-height:500px){section{top:19%}h1{font-size:20px;margin:0}footer{bottom:3%}button{padding:7px}}
 
 #coins{color:#ffcf77;font-size:1rem;letter-spacing:0}
@@ -25,9 +25,21 @@ footer small{text-align:center;line-height:1.6}
 .shop span{font:13px system-ui;text-align:right}
 .shop em{display:block;font:12px system-ui;margin-top:3px}
 #candyButton{font-size:.85rem}
+body,button,button *{
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+footer{touch-action:none}
+dialog button{touch-action:manipulation}
+#repo{position:absolute;right:4%;top:calc(4% + 52px);padding:6px 9px;background:#211c44;color:#ffcf77;border:1px solid #9885bf;font-size:13px;text-decoration:none;touch-action:manipulation}
+#repo:hover,#repo:focus-visible{border-color:#ffcf77;background:#493365}
+@media(max-height:600px){#repo{top:calc(4% + 44px);padding:4px 6px}}
 </style>
 <canvas aria-label="Буб и Искра на горной тропе"></canvas>
 <header><button id=bag>★ 0/5 · Рюкзак</button><div id=track></div><button id=sound>♫ <span>Звук </span>выкл</button><button id=menuButton aria-label="Меню" aria-haspopup="dialog">☰<span>Меню</span></button></header><div id="hearts"><span id=health aria-label="Жизни">♥♥♥</span> <span id=coins aria-label="Монеты">🪙 0,0</span></div>
+<a id="repo" href="https://github.com/tukazo/BubAndIskra" target="_blank" rel="noopener noreferrer" aria-label="Репозиторий игры на GitHub">GitHub ↗</a>
 <section><h1 id=place></h1><span id=hint>Найди пять звёзд и узнай историю Буба</span></section>
 <button hidden id=sign></button>
 <footer><div id=moves><button id=left aria-label="Влево">◀</button><button id=right aria-label="Вправо">▶</button></div><small>A / D · ходить　 Пробел · прыгать　 E · читать　 F · атака　 M · магазин</small><button id="candyButton" aria-label="Атака"><span id="weaponIcon">🍬</span> <span id="cooldownLabel">Ириска</span></button><button id=jump>Прыжок</button></footer>
@@ -313,16 +325,58 @@ function drawFight(){
 }
 
 function leap(){if(!lift&&!v){v=178;note(440)}}
-for(let el of [left,right,jump]){el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);if(el===jump)leap();else keys[el.id]=true};el.onlostpointercapture=()=>keys[el.id]=false}
-window.onblur=()=>keys={}
+const controls=document.querySelector('footer')
+controls.oncontextmenu=controls.onselectstart=e=>e.preventDefault()
+for(const button of [left,right,jump]){
+  button.onpointerdown=e=>{
+    e.preventDefault()
+    if(d.open||e.button!==0)return
+    if(button===jump){leap();return}
+    button.setPointerCapture(e.pointerId)
+    delete keys.target
+    const held=keys[button.id]??=new Set()
+    held.add(e.pointerId)
+  }
+  function release(e){
+    const held=keys[button.id]
+    if(held?.delete(e.pointerId)&&!held.size)delete keys[button.id]
+  }
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=release
+}
+function releaseControls(){keys={}}
+window.onblur=window.onpagehide=releaseControls
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseControls()})
 window.onkeydown=e=>{if(d.open)return;let k=e.code;if(['Space','ArrowUp','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();keys[k]=true;if(e.repeat)return;if(['Space','KeyW','ArrowUp'].includes(k))leap();if(k==='KeyF')attack();if(k==='KeyE')read(near);if(k==='KeyB')bag.click();if(k==='KeyM')openShop()}
 window.onkeyup=e=>keys[e.code]=false
-c.onpointerdown=e=>{let a=e.clientX*w/c.clientWidth+cam;if(Math.abs(a-cat)<10&&e.clientY*220/c.clientHeight>140){hint.textContent='Искра мурлычет ♥';note(880)}else if(near>=0&&Math.abs(a-stories[near][0])<15)read(near);else keys.target=Math.max(20,Math.min(1420,a))}
+const mapStart=20,mapEnd=1420
+function movePlayer(distance){
+  pos+=distance
+  if(pos>=mapStart&&pos<=mapEnd)return
+  // Сохраняем расстояния до спутника, противников, снаряда и точки нажатия.
+  const shift=pos<mapStart?mapEnd-mapStart:mapStart-mapEnd
+  pos+=shift
+  cat+=shift
+  for(const mouse of mice)mouse.x+=shift
+  if(candy)candy.x+=shift
+  if(keys.target!=null)keys.target+=shift
+}
+c.onpointerdown=e=>{let a=e.clientX*w/c.clientWidth+cam;if(Math.abs(a-cat)<10&&e.clientY*220/c.clientHeight>140){hint.textContent='Искра мурлычет ♥';note(880)}else if(near>=0&&Math.abs(a-stories[near][0])<15)read(near);else keys.target=a}
 function frame(now){
 let dt=Math.min(.04,(now-last)/1000);last=now;requestAnimationFrame(frame);if(d.open)return;t+=dt
 let dir=Number(!!(keys.right||keys.ArrowRight||keys.KeyD))-Number(!!(keys.left||keys.ArrowLeft||keys.KeyA))
-if(dir)delete keys.target;else if(keys.target!=null&&Math.abs(keys.target-pos)>2)dir=Math.sign(keys.target-pos)
-if(dir)face=dir;pos=Math.max(20,Math.min(1420,pos+dt*dir*69));cat+=(pos-face*21-cat)*dt*6;lift=Math.max(0,lift+v*dt);v=lift?v-dt*410:0
+let step=dt*69
+if(dir)delete keys.target
+else if(keys.target!=null){
+  const remaining=keys.target-pos
+  dir=Math.sign(remaining)
+  if(Math.abs(remaining)<=step){
+    step=Math.abs(remaining)
+    delete keys.target
+  }
+}
+if(dir)face=dir
+movePlayer(step*dir)
+cat+=(pos-face*21-cat)*dt*6;lift=Math.max(0,lift+v*dt);v=lift?v-dt*410:0
 cam=pos-w*.44
 updateFight(dt)
 world()
